@@ -32,4 +32,10 @@ export interface IPlayerRepository {
     updateCharacter(userId: string, characterId: string): Promise<PlayerProfile | null>;
     addXp(userId: string, xpDelta: number): Promise<PlayerProfile | null>;
     unlockItem(userId: string, itemId: string): Promise<PlayerProfile | null>;
+    applyMissionReward(
+        userId: string,
+        rewardKey: string,
+        xpDelta: number,
+        itemIds: string[]
+    ): Promise<PlayerProfile | null>;
 }

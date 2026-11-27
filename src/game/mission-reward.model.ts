@@ -1,12 +1,16 @@
 import { model, Schema, SchemaTypes } from "mongoose";
 
+export type RewardDeliveryStatus = "pending" | "applied";
+
 export interface MissionRewardDocument {
     userId: Schema.Types.ObjectId | string;
     missionId: string;
     runId: Schema.Types.ObjectId | string;
     xpGranted: number;
     cosmeticsGranted: string[];
+    deliveryStatus: RewardDeliveryStatus;
     rewardedAt: Date;
+    appliedAt?: Date;
     createdAt?: Date;
     updatedAt?: Date;
 }
@@ -39,10 +43,19 @@ const missionRewardSchema = new Schema<MissionRewardDocument>(
             type: [String],
             default: [],
         },
+        deliveryStatus: {
+            type: String,
+            enum: ["pending", "applied"],
+            default: "pending",
+            required: true,
+        },
         rewardedAt: {
             type: Date,
             default: Date.now,
             required: true,
+        },
+        appliedAt: {
+            type: Date,
         },
     },
     {

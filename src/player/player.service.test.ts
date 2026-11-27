@@ -23,6 +23,7 @@ describe("SkillQuest - PlayerService", () => {
             updateCharacter: mock.fn(),
             addXp: mock.fn(),
             unlockItem: mock.fn(),
+            applyMissionReward: mock.fn(),
         } as unknown as IPlayerRepository;
 
         service = new PlayerService(repository);
@@ -52,6 +53,17 @@ describe("SkillQuest - PlayerService", () => {
         it("rejette un identifiant de personnage inconnu", async () => {
             await assert.rejects(
                 async () => service.selectCharacter("user-123", "unknown-ninja"),
+                (err: unknown) => err instanceof BadRequestError
+            );
+        });
+
+        it("rejette un identifiant de personnage de type invalide ou mal formé", async () => {
+            await assert.rejects(
+                async () => service.selectCharacter("user-123", 123 as unknown as string),
+                (err: unknown) => err instanceof BadRequestError
+            );
+            await assert.rejects(
+                async () => service.selectCharacter("user-123", "bad id with spaces!"),
                 (err: unknown) => err instanceof BadRequestError
             );
         });

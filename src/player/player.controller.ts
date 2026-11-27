@@ -1,5 +1,6 @@
 import type { NextFunction, Request, Response } from "express";
 import { UnauthorizedError } from "../common/errors.js";
+import { validateUpdateAppearanceBody } from "../game/game.validation.js";
 import type { PlayerService } from "./player.service.js";
 
 function getAuthUserId(req: Request): string {
@@ -31,7 +32,7 @@ export class PlayerController {
     updateCharacter = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
         try {
             const userId = getAuthUserId(req);
-            const { characterId } = req.body;
+            const { characterId } = validateUpdateAppearanceBody(req.body);
 
             const updatedProfile = await this.playerService.selectCharacter(userId, characterId);
 

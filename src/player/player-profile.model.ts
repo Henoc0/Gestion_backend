@@ -6,6 +6,7 @@ export interface PlayerProfileDocument {
     characterId: string;
     totalXp: number;
     unlockedItems: string[];
+    appliedRewards: string[];
     createdAt?: Date;
     updatedAt?: Date;
 }
@@ -34,6 +35,10 @@ const playerProfileSchema = new Schema<PlayerProfileDocument>(
         unlockedItems: {
             type: [String],
             default: DEFAULT_UNLOCKED_ITEMS,
+        },
+        appliedRewards: {
+            type: [String],
+            default: [],
         },
     },
     {

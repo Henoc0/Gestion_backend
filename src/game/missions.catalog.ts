@@ -73,7 +73,7 @@ export const MISSIONS_CATALOG: readonly MissionDefinition[] = [
         description: "Déchiffrez et activez les terminaux du nexus dans le bon ordre logique.",
         environmentId: "nexus-core",
         minLevel: 2,
-        rewardXp: 200,
+        rewardXp: 300,
         rewardCosmetics: ["suit-stealth-black"],
         repeatPolicy: {
             repeatable: true,

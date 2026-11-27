@@ -91,6 +91,42 @@ export const playerRepository: IPlayerRepository = {
 
         return doc ? toPlayerProfile(doc) : null;
     },
+
+    /**
+     * Applique atomiquement et de manière idempotente une récompense (XP + cosmétiques)
+     * sur le profil joueur, en enregistrant la clé de récompense dans `appliedRewards`.
+     * Retourne null si la récompense a déjà été appliquée au profil précédemment.
+     */
+    async applyMissionReward(
+        userId: string,
+        rewardKey: string,
+        xpDelta: number,
+        itemIds: string[]
+    ): Promise<PlayerProfile | null> {
+        await this.findOrCreateByUserId(userId);
+
+        const safeDelta = Math.max(0, Math.floor(xpDelta));
+        const uniqueItems = [...new Set(itemIds.filter((id) => typeof id === "string" && id.trim() !== ""))];
+
+        const updateOps: Record<string, unknown> = {
+            $addToSet: {
+                appliedRewards: rewardKey,
+                ...(uniqueItems.length > 0 ? { unlockedItems: { $each: uniqueItems } } : {}),
+            },
+        };
+
+        if (safeDelta > 0) {
+            updateOps.$inc = { totalXp: safeDelta };
+        }
+
+        const doc = await PlayerProfileModel.findOneAndUpdate(
+            { userId, appliedRewards: { $ne: rewardKey } },
+            updateOps,
+            { new: true }
+        ).lean();
+
+        return doc ? toPlayerProfile(doc) : null;
+    },
 };
 
 export default playerRepository;

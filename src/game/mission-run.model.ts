@@ -14,6 +14,9 @@ export interface MissionRunDocument {
     rewardStatus: MissionRewardStatus;
     grantedXp?: number;
     grantedCosmetics?: string[];
+    completingToken?: string;
+    completingAt?: Date;
+    expiresAt?: Date;
     createdAt?: Date;
     updatedAt?: Date;
 }
@@ -68,14 +71,36 @@ const missionRunSchema = new Schema<MissionRunDocument>(
             type: [String],
             default: [],
         },
+        completingToken: {
+            type: String,
+        },
+        completingAt: {
+            type: Date,
+        },
+        expiresAt: {
+            type: Date,
+        },
     },
     {
         timestamps: true,
     }
 );
 
-// Index composé pour retrouver instantanément la tentative active d'un joueur
-missionRunSchema.index({ userId: 1, status: 1 });
+// Contrainte UNIQUE PARTIELLE : garantit une seule tentative active ("started") par joueur
+missionRunSchema.index(
+    { userId: 1 },
+    {
+        unique: true,
+        partialFilterExpression: { status: "started" },
+        name: "unique_active_run_per_user",
+    }
+);
+
+// Politique de conservation : expiration automatique des tentatives terminées (completed / abandoned)
+missionRunSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0, name: "ttl_finished_mission_runs" });
+
+// Index composé pour retrouver rapidement les tentatives d'un joueur et purger les plus anciennes
+missionRunSchema.index({ userId: 1, status: 1, completedAt: -1 });
 missionRunSchema.index({ userId: 1, missionId: 1 });
 
 export const MissionRunModel = model<MissionRunDocument>("MissionRun", missionRunSchema);

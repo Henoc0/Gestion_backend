@@ -22,6 +22,14 @@ export const config = {
     bcrypt: {
         saltRounds: Number(process.env.BCRYPT_SALT_ROUNDS) || 10,
     },
+    game: {
+        runRetentionDays: Math.max(1, Number(process.env.GAME_RUN_RETENTION_DAYS) || 30),
+        maxFinishedRunsPerUser: Math.max(1, Number(process.env.GAME_MAX_FINISHED_RUNS_PER_USER) || 50),
+        startRateLimitWindowMs: Math.max(1000, Number(process.env.GAME_START_RATE_LIMIT_WINDOW_MS) || 60_000),
+        startRateLimitMax: Math.max(1, Number(process.env.GAME_START_RATE_LIMIT_MAX) || 15),
+        completeRateLimitWindowMs: Math.max(1000, Number(process.env.GAME_COMPLETE_RATE_LIMIT_WINDOW_MS) || 60_000),
+        completeRateLimitMax: Math.max(1, Number(process.env.GAME_COMPLETE_RATE_LIMIT_MAX) || 15),
+    },
 } as const;
 
 // Validation au démarrage pour garantir que l'application ne tourne pas avec des clés critiques manquantes

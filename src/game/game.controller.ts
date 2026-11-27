@@ -1,6 +1,12 @@
 import type { NextFunction, Request, Response } from "express";
-import { BadRequestError, UnauthorizedError } from "../common/errors.js";
+import { UnauthorizedError } from "../common/errors.js";
 import type { GameService } from "./game.service.js";
+import {
+    validateCompleteRunBody,
+    validateObjectIdString,
+    validateSlugId,
+    validateUpdateAppearanceBody,
+} from "./game.validation.js";
 
 function getAuthUserId(req: Request): string {
     const user = req.user;
@@ -31,9 +37,9 @@ export class GameController {
     updateAppearance = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
         try {
             const userId = getAuthUserId(req);
-            const { characterId } = req.body;
+            const validatedBody = validateUpdateAppearanceBody(req.body);
 
-            const data = await this.gameService.updateAppearance(userId, { characterId });
+            const data = await this.gameService.updateAppearance(userId, validatedBody);
 
             res.status(200).json({
                 success: true,
@@ -63,11 +69,8 @@ export class GameController {
     startMission = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
         try {
             const userId = getAuthUserId(req);
-            const missionId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
-
-            if (!missionId) {
-                throw new BadRequestError("L'identifiant de mission est requis");
-            }
+            const rawMissionId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+            const missionId = validateSlugId(rawMissionId, "Identifiant de mission");
 
             const result = await this.gameService.startMission(userId, missionId);
 
@@ -84,20 +87,11 @@ export class GameController {
     completeRun = async (req: Request, res: Response, next: NextFunction): Promise<void> => {
         try {
             const userId = getAuthUserId(req);
-            const runId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+            const rawRunId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+            const runId = validateObjectIdString(rawRunId, "Identifiant de tentative");
+            const validatedBody = validateCompleteRunBody(req.body);
 
-            if (!runId) {
-                throw new BadRequestError("L'identifiant de tentative est requis");
-            }
-
-            const { durationSeconds, collectedItemIds, completedSequence, reachedExtractionZone } = req.body;
-
-            const result = await this.gameService.completeRun(userId, runId, {
-                durationSeconds: typeof durationSeconds === "number" ? durationSeconds : 0,
-                collectedItemIds: Array.isArray(collectedItemIds) ? collectedItemIds : undefined,
-                completedSequence: Array.isArray(completedSequence) ? completedSequence : undefined,
-                reachedExtractionZone: typeof reachedExtractionZone === "string" ? reachedExtractionZone : undefined,
-            });
+            const result = await this.gameService.completeRun(userId, runId, validatedBody);
 
             res.status(200).json({
                 success: true,

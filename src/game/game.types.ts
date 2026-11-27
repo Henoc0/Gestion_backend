@@ -2,7 +2,25 @@ import type { PlayerLevelProgress } from "../player/level.utils.js";
 import type { CharacterItem, CosmeticItem } from "../player/player.catalog.js";
 import type { PlayerProfile } from "../player/player.types.js";
 import type { MissionObjective } from "./missions.catalog.js";
+import type { RewardDeliveryStatus } from "./mission-reward.model.js";
 import type { MissionRewardStatus, MissionRunStatus } from "./mission-run.model.js";
+
+export interface MissionRewardRecord {
+    id: string;
+    userId: string;
+    missionId: string;
+    runId: string;
+    xpGranted: number;
+    cosmeticsGranted: string[];
+    deliveryStatus: RewardDeliveryStatus;
+    rewardedAt: Date;
+    appliedAt?: Date | undefined;
+}
+
+export interface RewardClaimResult {
+    state: "claimed" | "pending_recovery" | "already_applied";
+    reward: MissionRewardRecord;
+}
 
 export interface MissionRun {
     id: string;
@@ -41,7 +59,6 @@ export interface CompleteRunDto {
     collectedItemIds?: string[] | undefined;
     completedSequence?: string[] | undefined;
     reachedExtractionZone?: string | undefined;
-    customData?: Record<string, unknown> | undefined;
 }
 
 export interface CompleteRunResult {
@@ -79,6 +96,8 @@ export interface IGameRepository {
     createRun(data: { userId: string; missionId: string; version: number }): Promise<MissionRun>;
     abandonRun(runId: string): Promise<boolean>;
     abandonOtherActiveRuns(userId: string, exceptRunId?: string): Promise<number>;
+    acquireRunLock(runId: string, userId: string, token: string, leaseMs?: number): Promise<boolean>;
+    releaseRunLock(runId: string, token: string): Promise<void>;
     completeRunAtomically(
         runId: string,
         userId: string,
@@ -88,9 +107,18 @@ export interface IGameRepository {
             grantedXp: number;
             grantedCosmetics: string[];
             completedAt: Date;
-        }
+        },
+        expectedLockToken?: string
     ): Promise<MissionRun | null>;
     hasUserReceivedReward(userId: string, missionId: string): Promise<boolean>;
+    claimOrGetReward(data: {
+        userId: string;
+        missionId: string;
+        runId: string;
+        xpGranted: number;
+        cosmeticsGranted: string[];
+    }): Promise<RewardClaimResult>;
+    markRewardApplied(rewardId: string): Promise<void>;
     recordRewardAtomically(data: {
         userId: string;
         missionId: string;
@@ -100,5 +128,6 @@ export interface IGameRepository {
     }): Promise<boolean>;
     getRewardedMissionIds(userId: string): Promise<string[]>;
     countCompletedRuns(userId: string): Promise<number>;
+    pruneOldFinishedRuns(userId: string, maxToKeep?: number): Promise<number>;
 }
 

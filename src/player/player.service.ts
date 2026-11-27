@@ -1,4 +1,5 @@
 import { BadRequestError, ForbiddenError, NotFoundError } from "../common/errors.js";
+import { validateSlugId, validateUserId } from "../game/game.validation.js";
 import { calculateLevelProgress } from "./level.utils.js";
 import {
     CHARACTER_CATALOG,
@@ -22,11 +23,9 @@ export class PlayerService {
      * Idempotent et sans risque de doublon.
      */
     async getProfile(userId: string): Promise<PlayerProfileWithProgress> {
-        if (!userId || userId.trim() === "") {
-            throw new BadRequestError("User ID is required");
-        }
+        const validUserId = validateUserId(userId);
 
-        const profile = await this.playerRepository.findOrCreateByUserId(userId.trim());
+        const profile = await this.playerRepository.findOrCreateByUserId(validUserId);
         const progress = calculateLevelProgress(profile.totalXp);
         const activeCharacter = getCharacterById(profile.characterId);
 
@@ -41,21 +40,14 @@ export class PlayerService {
      * Sélectionne le personnage actif pour le joueur en vérifiant les conditions d'accès.
      */
     async selectCharacter(userId: string, characterId: string): Promise<PlayerProfileWithProgress> {
-        if (!userId || userId.trim() === "") {
-            throw new BadRequestError("User ID is required");
-        }
-
-        if (!characterId || characterId.trim() === "") {
-            throw new BadRequestError("Character ID is required");
-        }
-
-        const trimmedCharacterId = characterId.trim();
+        const validUserId = validateUserId(userId);
+        const trimmedCharacterId = validateSlugId(characterId, "characterId");
 
         if (!isValidCharacterId(trimmedCharacterId)) {
             throw new BadRequestError(`Le personnage '${trimmedCharacterId}' n'existe pas dans le catalogue`);
         }
 
-        const currentProfile = await this.playerRepository.findOrCreateByUserId(userId.trim());
+        const currentProfile = await this.playerRepository.findOrCreateByUserId(validUserId);
         const progress = calculateLevelProgress(currentProfile.totalXp);
 
         const isUnlocked = isCharacterUnlockedForPlayer(
@@ -72,7 +64,7 @@ export class PlayerService {
             );
         }
 
-        const updated = await this.playerRepository.updateCharacter(userId.trim(), trimmedCharacterId);
+        const updated = await this.playerRepository.updateCharacter(validUserId, trimmedCharacterId);
         if (!updated) {
             throw new NotFoundError("Impossible de mettre à jour le profil du joueur");
         }
